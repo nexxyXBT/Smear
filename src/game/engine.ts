@@ -107,9 +107,9 @@ export class SmearStackEngine {
   private particles: ShavingParticle[] = [];
   private notes: FloatingNote[] = [];
 
-  private baseBlockW = 248;
-  private blockH = 50;
-  private blockStep = 45;
+  private baseBlockW = 216;
+  private blockH = 38;
+  private blockStep = 35;
   private cameraY = 0;
   private targetCameraY = 0;
   private shakeTime = 0;
@@ -188,9 +188,9 @@ export class SmearStackEngine {
     this.canvas.height = Math.floor(this.height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    this.baseBlockW = Math.min(340, Math.max(224, Math.floor(this.width * 0.62)));
-    this.blockH = Math.max(46, Math.min(64, Math.round(this.width * 0.125)));
-    this.blockStep = Math.round(this.blockH * 0.9);
+    this.baseBlockW = Math.min(234, Math.floor(this.width * 0.56));
+    this.blockH = 38;
+    this.blockStep = 35;
   }
 
   reset(nextPreviousBest?: number) {
@@ -224,7 +224,7 @@ export class SmearStackEngine {
     this.smearMood = 'idle';
     this.moodTimer = 0;
 
-    const baseY = this.height - Math.max(132, Math.round(this.height * 0.19));
+    const baseY = this.height - 146;
     const startX = (this.width - this.baseBlockW) / 2;
     this.blocks = [
       {
@@ -680,7 +680,7 @@ export class SmearStackEngine {
 
     const baseY = this.blocks[0]?.y ?? this.height - 146;
     ctx.save();
-    ctx.font = '600 14px "IBM Plex Sans", sans-serif';
+    ctx.font = '600 12px "IBM Plex Sans", sans-serif';
     ctx.fillStyle = '#44556B';
     for (const [floorStr, label] of Object.entries(MILESTONES)) {
       const floor = Number(floorStr);
@@ -729,7 +729,7 @@ export class SmearStackEngine {
           : this.smearMood;
 
     const sprite = spriteMap[activeMood];
-    const drawH = Math.max(102, Math.round(this.blockH * 2.18));
+    const drawH = 78;
     const aspect = sprite.naturalWidth / sprite.naturalHeight;
     const drawW = drawH * aspect;
 
@@ -791,7 +791,7 @@ export class SmearStackEngine {
 
     // Pinned UNDO note sprite in upper-right corner
     const undo = this.assets.undoNote;
-    const undoW = Math.max(82, Math.min(110, Math.round(this.width * 0.21)));
+    const undoW = 64;
     const undoH = undoW * (undo.naturalHeight / undo.naturalWidth);
     ctx.drawImage(undo, this.width - undoW - 14, 92, undoW, undoH);
 
@@ -799,8 +799,8 @@ export class SmearStackEngine {
     const base = this.blocks[0];
     if (base && this.shavingsGrams > 0) {
       const shv = this.assets.shavingsPile;
-      const growth = Math.min(1, 0.4 + this.shavingsGrams / 150);
-      const sw = this.baseBlockW * 0.82 * growth;
+      const growth = Math.min(1, 0.35 + this.shavingsGrams / 160);
+      const sw = 156 * growth;
       const sh = sw * (shv.naturalHeight / shv.naturalWidth);
       const sy = base.y + base.h + this.cameraY - sh * 0.42;
       if (sy < this.height + 90) {
@@ -850,7 +850,7 @@ export class SmearStackEngine {
       ctx.restore();
     }
 
-    ctx.font = '700 16px "IBM Plex Sans", sans-serif';
+    ctx.font = '600 14px "IBM Plex Sans", sans-serif';
     ctx.textAlign = 'center';
     for (const n of this.notes) {
       ctx.save();
@@ -951,7 +951,7 @@ export class SmearStackEngine {
 
     // 4. Draw Smear rising proudly at upper-center
     const sprite = this.assets.smearIdle;
-    const drawH = Math.max(122, Math.round(this.blockH * 2.45));
+    const drawH = 104;
     const drawW = drawH * (sprite.naturalWidth / sprite.naturalHeight);
     const popScale =
       t >= 0.52 && t < 0.78 && !this.reducedMotion
