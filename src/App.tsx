@@ -6,7 +6,6 @@ import { smearAudio } from './game/audio';
 import { SmearStackEngine, type RunSummary } from './game/engine';
 import {
   fetchLeaderboard,
-  isSupabaseConfigured,
   submitScore,
   type LeaderboardEntry
 } from './lib/supabase';
@@ -275,9 +274,6 @@ export function App() {
       <section className="ledger-panel" aria-labelledby="top-stackers-heading">
         <div className="ledger-head">
           <h2 id="top-stackers-heading" className="ledger-title">Top stackers</h2>
-          <span className="ledger-note">
-            {isSupabaseConfigured ? 'Live Supabase board' : 'Local preview board'}
-          </span>
         </div>
 
         {boardError && (
@@ -376,7 +372,7 @@ export function App() {
               />
             </div>
             <p className="mechanic-text">
-              <strong>Perfect drops score 2× (+2)</strong>, and <strong>3+ in a row score 3× (+3)</strong> while wiping graphite off and widening the slab.
+              <strong>Perfect drops score 2×</strong>, and <strong>3+ in a row score 3×</strong> while wiping graphite off and widening the slab.
             </p>
           </li>
         </ul>

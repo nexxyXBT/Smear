@@ -401,7 +401,7 @@ export class SmearStackEngine {
 
       // Perfect placement = 2x (2 pts), 3+ streak = 3x (3 pts)
       pointsEarned = this.streak >= 3 ? 3 : 2;
-      const multLabel = pointsEarned === 3 ? '+3 (3×)' : '+2 (2×)';
+      const multLabel = pointsEarned === 3 ? '3×' : '2×';
 
       if (this.streak >= 3 && placedW < this.baseBlockW) {
         const bonus = Math.min(18, this.baseBlockW - placedW);
