@@ -61,8 +61,14 @@ export function App() {
     setHasTapped(false);
     setNewBestFlag(false);
 
-    const engine = new SmearStackEngine(canvasRef.current, assets, {
-      onHud: (height, streak, massPct) => setHud({ height, streak, massPct }),
+    const currentBest =
+      leaderboard.find((r) => r.player_key === identity.playerKey)?.best_height ?? 0;
+
+    const engine = new SmearStackEngine(
+      canvasRef.current,
+      assets,
+      {
+        onHud: (height, streak, massPct) => setHud({ height, streak, massPct }),
       onGameOver: async (run) => {
         setSummary(run);
         setSavingScore(true);
@@ -80,7 +86,9 @@ export function App() {
         setSavingScore(false);
         refreshLeaderboard();
       }
-    });
+      },
+      currentBest
+    );
 
     engineRef.current = engine;
     engine.start();
@@ -116,7 +124,7 @@ export function App() {
     setSummary(null);
     setHasTapped(false);
     setNewBestFlag(false);
-    engineRef.current.reset();
+    engineRef.current.reset(personalBest);
   }
 
   function toggleMute() {

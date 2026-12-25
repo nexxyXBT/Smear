@@ -142,22 +142,41 @@ export class SmearStackEngine {
   private fallTrailTimer = 0;
   private readonly gravity = 2150;
 
+  // High-score celebration sequence (rise -> glow burst -> NEW BEST SCORE)
+  private previousBest = 0;
+  private celebratingBest = false;
+  private celebTime = 0;
+  private celebBurstFired = false;
+  private celebSparkles: Array<{
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    size: number;
+    alpha: number;
+    color: string;
+  }> = [];
+  private gameOverTimeoutId: number | null = null;
+  private celebTimeoutId: number | null = null;
+
   constructor(
     canvas: HTMLCanvasElement,
     assets: SmearAssets,
     callbacks: {
       onHud: (height: number, streak: number, massPct: number) => void;
       onGameOver: (summary: RunSummary) => void;
-    }
+    },
+    previousBest = 0
   ) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d')!;
     this.assets = assets;
     this.onHud = callbacks.onHud;
     this.onGameOver = callbacks.onGameOver;
+    this.previousBest = Math.max(0, previousBest);
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     this.resize();
-    this.reset();
+    this.reset(this.previousBest);
   }
 
   resize() {
@@ -174,7 +193,22 @@ export class SmearStackEngine {
     this.blockStep = Math.round(this.blockH * 0.9);
   }
 
-  reset() {
+  reset(nextPreviousBest?: number) {
+    if (typeof nextPreviousBest === 'number') {
+      this.previousBest = Math.max(0, nextPreviousBest);
+    }
+    if (this.gameOverTimeoutId !== null) {
+      window.clearTimeout(this.gameOverTimeoutId);
+      this.gameOverTimeoutId = null;
+    }
+    if (this.celebTimeoutId !== null) {
+      window.clearTimeout(this.celebTimeoutId);
+      this.celebTimeoutId = null;
+    }
+    this.celebratingBest = false;
+    this.celebTime = 0;
+    this.celebBurstFired = false;
+    this.celebSparkles = [];
     this.score = 0;
     this.streak = 0;
     this.bestStreak = 0;
@@ -322,15 +356,32 @@ export class SmearStackEngine {
       triggerHaptic('rip');
 
       const erasedPercent = Number(Math.min(18.5, this.score * 0.12).toFixed(1));
-      window.setTimeout(() => {
-        this.onGameOver({
-          height: this.score,
-          bestStreak: this.bestStreak,
-          shavingsGrams: this.shavingsGrams,
-          erasedPercent,
-          paperRipped: false
-        });
-      }, 680);
+      const summary: RunSummary = {
+        height: this.score,
+        bestStreak: this.bestStreak,
+        shavingsGrams: this.shavingsGrams,
+        erasedPercent,
+        paperRipped: false
+      };
+
+      const isNewHighScore = this.score > 0 && this.score > this.previousBest;
+      if (isNewHighScore) {
+        this.previousBest = this.score;
+        this.celebTimeoutId = window.setTimeout(() => {
+          this.celebratingBest = true;
+          this.celebTime = 0;
+          this.celebBurstFired = false;
+          this.celebSparkles = [];
+        }, 620);
+
+        this.gameOverTimeoutId = window.setTimeout(() => {
+          this.onGameOver(summary);
+        }, 2850);
+      } else {
+        this.gameOverTimeoutId = window.setTimeout(() => {
+          this.onGameOver(summary);
+        }, 680);
+      }
       return;
     }
 
@@ -459,6 +510,14 @@ export class SmearStackEngine {
 
   stop() {
     cancelAnimationFrame(this.rafId);
+    if (this.gameOverTimeoutId !== null) {
+      window.clearTimeout(this.gameOverTimeoutId);
+      this.gameOverTimeoutId = null;
+    }
+    if (this.celebTimeoutId !== null) {
+      window.clearTimeout(this.celebTimeoutId);
+      this.celebTimeoutId = null;
+    }
   }
 
   private update(dt: number) {
@@ -558,6 +617,43 @@ export class SmearStackEngine {
       n.y -= 38 * dt;
       n.alpha -= dt * 1.15;
       if (n.alpha <= 0) this.notes.splice(i, 1);
+    }
+
+    if (this.celebratingBest) {
+      this.celebTime += dt;
+      const apexX = this.width / 2;
+      const apexY = this.height * 0.34;
+
+      if (!this.celebBurstFired && this.celebTime >= 0.52) {
+        this.celebBurstFired = true;
+        smearAudio.playNewBest();
+        triggerHaptic('perfect');
+        const colors = ['#F7C948', '#FFE89E', '#E08C9D', '#9E3249', '#FFFFFF'];
+        const count = this.reducedMotion ? 10 : 34;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
+          const speed = 120 + Math.random() * 240;
+          this.celebSparkles.push({
+            x: apexX,
+            y: apexY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: 3.5 + Math.random() * 5.5,
+            alpha: 1,
+            color: colors[i % colors.length]
+          });
+        }
+      }
+
+      for (let i = this.celebSparkles.length - 1; i >= 0; i--) {
+        const sp = this.celebSparkles[i];
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vx *= Math.max(0, 1 - dt * 2.4);
+        sp.vy *= Math.max(0, 1 - dt * 2.4);
+        sp.alpha -= dt * 0.72;
+        if (sp.alpha <= 0) this.celebSparkles.splice(i, 1);
+      }
     }
   }
 
@@ -753,6 +849,138 @@ export class SmearStackEngine {
       ctx.globalAlpha = Math.max(0, n.alpha);
       ctx.fillStyle = n.accent ? '#9E3249' : '#131D2B';
       ctx.fillText(n.text, n.x, n.y + this.cameraY);
+      ctx.restore();
+    }
+
+    if (this.celebratingBest) {
+      this.drawHighScoreCelebration();
+    }
+
+    ctx.restore();
+  }
+
+  private drawHighScoreCelebration() {
+    const ctx = this.ctx;
+    const t = this.celebTime;
+    const cx = this.width / 2;
+    const startY = this.height + 110;
+    const apexY = this.height * 0.34;
+
+    // 1. Subtle dim backdrop so the glow burst and text pop cleanly
+    const dimAlpha = Math.min(0.42, t * 0.85);
+    ctx.save();
+    ctx.fillStyle = `rgba(19, 29, 43, ${dimAlpha})`;
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    // 2. Smooth rise from bottom to upper-center (0.0s -> 0.52s)
+    const riseProgress = Math.min(1, t / 0.52);
+    const easeOutCubic = 1 - Math.pow(1 - riseProgress, 3);
+    const smearCenterY = this.reducedMotion
+      ? apexY
+      : startY + (apexY - startY) * easeOutCubic;
+
+    // Gentle hover after reaching apex
+    const hoverOffset =
+      riseProgress >= 1 && !this.reducedMotion ? Math.sin((t - 0.52) * 5.2) * 5 : 0;
+    const drawCenterY = smearCenterY + hoverOffset;
+
+    // 3. Burst of glow at apex (t >= 0.52s)
+    if (t >= 0.52) {
+      const bt = t - 0.52;
+      const glowPulse = Math.min(1, bt / 0.24);
+      const glowRadius = 115 + glowPulse * 85;
+
+      // Soft warm golden-rose radial glow
+      const grad = ctx.createRadialGradient(cx, drawCenterY, 12, cx, drawCenterY, glowRadius);
+      grad.addColorStop(0, `rgba(255, 236, 168, ${0.88 * glowPulse})`);
+      grad.addColorStop(0.45, `rgba(247, 201, 72, ${0.42 * glowPulse})`);
+      grad.addColorStop(1, 'rgba(247, 201, 72, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, drawCenterY, glowRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating light rays behind Smear
+      const rayCount = 12;
+      const rayRot = this.reducedMotion ? 0 : bt * 0.55;
+      ctx.save();
+      ctx.translate(cx, drawCenterY);
+      ctx.rotate(rayRot);
+      ctx.fillStyle = `rgba(255, 244, 198, ${0.28 * glowPulse})`;
+      for (let i = 0; i < rayCount; i++) {
+        ctx.rotate((Math.PI * 2) / rayCount);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-10, -glowRadius * 0.95);
+        ctx.lineTo(10, -glowRadius * 0.95);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Expanding crisp shockwave ring
+      if (bt < 0.7) {
+        const ringP = bt / 0.7;
+        const ringR = 36 + ringP * 155;
+        ctx.strokeStyle = `rgba(255, 240, 180, ${(1 - ringP) * 0.9})`;
+        ctx.lineWidth = 4 * (1 - ringP) + 1;
+        ctx.beginPath();
+        ctx.arc(cx, drawCenterY, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // Sparkle burst particles
+    for (const sp of this.celebSparkles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sp.alpha);
+      ctx.fillStyle = sp.color;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4. Draw Smear rising proudly at upper-center
+    const sprite = this.assets.smearIdle;
+    const drawH = Math.max(122, Math.round(this.blockH * 2.45));
+    const drawW = drawH * (sprite.naturalWidth / sprite.naturalHeight);
+    const popScale =
+      t >= 0.52 && t < 0.78 && !this.reducedMotion
+        ? 1 + Math.sin(((t - 0.52) / 0.26) * Math.PI) * 0.14
+        : 1;
+
+    ctx.save();
+    ctx.translate(cx, drawCenterY);
+    ctx.scale(popScale, popScale);
+    ctx.drawImage(sprite, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.restore();
+
+    // 5. "NEW BEST SCORE" banner reveal (t >= 0.68s)
+    if (t >= 0.68) {
+      const tt = Math.min(1, (t - 0.68) / 0.26);
+      const textEase = 1 - Math.pow(1 - tt, 3);
+      const textY = drawCenterY + drawH / 2 + 46 + (1 - textEase) * 14;
+
+      ctx.save();
+      ctx.globalAlpha = textEase;
+      ctx.translate(cx, textY);
+      const s = 0.88 + textEase * 0.12;
+      ctx.scale(s, s);
+
+      ctx.textAlign = 'center';
+      ctx.font = '700 30px Bitter, Georgia, serif';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#131D2B';
+      ctx.strokeText('NEW BEST SCORE', 0, 0);
+      ctx.fillStyle = '#FFE89E';
+      ctx.fillText('NEW BEST SCORE', 0, 0);
+
+      ctx.font = '700 22px "IBM Plex Sans", sans-serif';
+      ctx.lineWidth = 4;
+      ctx.strokeText(`Height ${this.score}`, 0, 32);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(`Height ${this.score}`, 0, 32);
       ctx.restore();
     }
 
