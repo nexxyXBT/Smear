@@ -376,8 +376,10 @@ export class SmearStackEngine {
         }, 620);
 
         this.gameOverTimeoutId = window.setTimeout(() => {
+          this.celebratingBest = false;
+          this.celebSparkles = [];
           this.onGameOver(summary);
-        }, 2850);
+        }, 2650);
       } else {
         this.gameOverTimeoutId = window.setTimeout(() => {
           this.onGameOver(summary);

@@ -8,6 +8,13 @@ import blockCleanUrl from '../assets/block-clean.webp';
 import blockSmudgedUrl from '../assets/block-smudged.webp';
 import shavingsPileUrl from '../assets/shavings-pile.webp';
 import undoNoteUrl from '../assets/undo-note.webp';
+import badgeKoUrl from '../assets/badge-ko.webp';
+import badgeBestUrl from '../assets/badge-best.webp';
+import iconReplayUrl from '../assets/icon-replay.webp';
+import iconTrophyUrl from '../assets/icon-trophy.webp';
+import iconCameraUrl from '../assets/icon-camera.webp';
+import iconShareUrl from '../assets/icon-share.webp';
+import sheetPaperUrl from '../assets/sheet-paper.webp';
 
 export const ASSET_URLS = {
   heroSet: heroSetUrl,
@@ -19,7 +26,14 @@ export const ASSET_URLS = {
   blockClean: blockCleanUrl,
   blockSmudged: blockSmudgedUrl,
   shavingsPile: shavingsPileUrl,
-  undoNote: undoNoteUrl
+  undoNote: undoNoteUrl,
+  badgeKo: badgeKoUrl,
+  badgeBest: badgeBestUrl,
+  iconReplay: iconReplayUrl,
+  iconTrophy: iconTrophyUrl,
+  iconCamera: iconCameraUrl,
+  iconShare: iconShareUrl,
+  sheetPaper: sheetPaperUrl
 } as const;
 
 export interface SmearAssets {
