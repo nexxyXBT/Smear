@@ -376,8 +376,7 @@ export function App() {
               />
             </div>
             <p className="mechanic-text">
-              <strong>Three clean drops in a row</strong> wipe the graphite off and widen the
-              slab back toward UNDO.
+              <strong>Perfect drops score 2× (+2)</strong>, and <strong>3+ in a row score 3× (+3)</strong> while wiping graphite off and widening the slab.
             </p>
           </li>
         </ul>

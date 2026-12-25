@@ -289,7 +289,8 @@ export class SmearStackEngine {
     const fromLeft = this.blocks.length % 2 === 1;
     const startSpeed = Math.max(108, Math.min(138, this.width * 0.28));
     const maxSpeed = Math.max(440, Math.min(520, this.width * 1.15));
-    const ramp = this.score * 5.2 + Math.pow(this.score, 1.38) * 1.15;
+    const floors = Math.max(0, this.blocks.length - 1);
+    const ramp = floors * 5.2 + Math.pow(floors, 1.38) * 1.15;
     const speed = Math.min(maxSpeed, startSpeed + ramp);
     this.active = {
       x: fromLeft ? 18 : this.width - top.w - 18,
@@ -389,11 +390,16 @@ export class SmearStackEngine {
     let placedW = cur.w;
     let smudged = false;
     let celebratory = false;
+    let pointsEarned = 1;
 
     if (absDelta <= perfectTol) {
       placedX = prev.x;
       this.streak += 1;
       if (this.streak > this.bestStreak) this.bestStreak = this.streak;
+
+      // Perfect placement = 2x (2 pts), 3+ streak = 3x (3 pts)
+      pointsEarned = this.streak >= 3 ? 3 : 2;
+      const multLabel = pointsEarned === 3 ? '+3 (3×)' : '+2 (2×)';
 
       if (this.streak >= 3 && placedW < this.baseBlockW) {
         const bonus = Math.min(18, this.baseBlockW - placedW);
@@ -403,7 +409,7 @@ export class SmearStackEngine {
         this.notes.push({
           x: placedX + placedW / 2,
           y: cur.y - 16,
-          text: `Clean wipe ×${this.streak}`,
+          text: `Clean wipe ${multLabel}`,
           alpha: 1,
           accent: true
         });
@@ -412,7 +418,7 @@ export class SmearStackEngine {
         this.notes.push({
           x: placedX + placedW / 2,
           y: cur.y - 16,
-          text: this.streak > 1 ? `Perfect ×${this.streak}` : 'Perfect',
+          text: this.streak >= 3 ? `Streak ×${this.streak} ${multLabel}` : `Perfect ${multLabel}`,
           alpha: 1,
           accent: true
         });
@@ -474,7 +480,7 @@ export class SmearStackEngine {
 
     this.launchSmearJump(placedX + placedW / 2, cur.y, celebratory);
 
-    this.score += 1;
+    this.score += pointsEarned;
     const massPct = Math.max(5, Math.round((placedW / this.baseBlockW) * 100));
     this.onHud(this.score, this.streak, massPct);
     this.spawnNextBlock();
