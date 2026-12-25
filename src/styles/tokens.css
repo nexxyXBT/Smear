@@ -1,0 +1,38 @@
+:root {
+  /* Semantic Colour Tokens — Cool Drafting Palette (WCAG 2.2 AA verified) */
+  --bg: #F2F6FA;
+  --surface: #FFFFFF;
+  --surface-alt: #E5EEF7;
+  --text: #131D2B;
+  --text-muted: #44556B;
+  --line: #7E93AB;
+  --grid-line: #D3DFEC;
+  --accent: #9E3249;
+  --accent-hover: #82263A;
+  --on-accent: #FFFFFF;
+  --danger: #B32234;
+  --focus-ring: #1E4E8C;
+
+  /* Typography — Max 2 families, 2 weights each */
+  --font-display: 'Bitter', Georgia, serif;
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+
+  /* Spacing Scale (4, 8, 12, 16, 24, 32, 48, 64) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Three Radius Sizes (Concentric ready) */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+
+  /* Motion — Emil Kowalski curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
